@@ -18,11 +18,14 @@ class CitiesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultPaginationPageOption(10)
+            ->paginationPageOptions([10, 25, 50])
+            ->deferLoading()
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
 
-                ImageColumn::make('photo'),
+                ImageColumn::make('photo')->extraImgAttributes(['loading' => 'lazy']),
 
                 TextColumn::make('slug')
                     ->searchable(),
