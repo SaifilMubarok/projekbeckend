@@ -10,9 +10,12 @@ use Illuminate\Http\Request;
 class OfficeSpaceController extends Controller
 {
     //
-    public function index()
+    public function index(Request $request)
     {
-        $officeSpaces = OfficeSpace::with(['city'])->get();
+        $query = OfficeSpace::with(['city'])->orderBy('id');
+        $officeSpaces = $request->has('per_page')
+            ? $query->paginate(max(1, min(50, $request->integer('per_page', 12))))
+            : $query->get();
         return OfficeSpaceResource::collection($officeSpaces);
     }
 
