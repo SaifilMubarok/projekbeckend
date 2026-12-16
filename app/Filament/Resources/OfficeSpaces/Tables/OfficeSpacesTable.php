@@ -19,11 +19,14 @@ class OfficeSpacesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultPaginationPageOption(10)
+            ->paginationPageOptions([10, 25, 50])
+            ->deferLoading()
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
 
-                ImageColumn::make('thumbnail'),
+                ImageColumn::make('thumbnail')->extraImgAttributes(['loading' => 'lazy']),
 
                 TextColumn::make('city.name')
                     ->searchable(),
