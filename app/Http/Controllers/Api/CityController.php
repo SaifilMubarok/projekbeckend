@@ -10,9 +10,12 @@ use Illuminate\Http\Request;
 class CityController extends Controller
 {
     //
-    public function index()
+    public function index(Request $request)
     {
-        $cities = City::withCount('officeSpaces')->get();
+        $query = City::withCount('officeSpaces')->orderBy('id');
+        $cities = $request->has('per_page')
+            ? $query->paginate(max(1, min(50, $request->integer('per_page', 12))))
+            : $query->get();
         return CityResource::collection($cities);
     }
 
