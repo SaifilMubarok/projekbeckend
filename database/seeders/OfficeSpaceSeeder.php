@@ -20,6 +20,10 @@ class OfficeSpaceSeeder extends Seeder
             ['Palembang', ['Palembang'], 'Jenderal Sudirman', 1350000, ['Smart Office', 'Musi Workspace', 'Business Center']],
             ['Surabaya', ['Surabaya'], 'Basuki Rahmat', 3000000, ['Executive Office', 'Innovation Space', 'Corporate Hub']],
             ['Yogyakarta', ['Yogyakarta', 'Jogja', 'Jogjakarta'], 'Kaliurang', 1200000, ['Creative Space', 'Startup Hub', 'Modern Office']],
+            ['Batam', ['Batam'], 'Engku Putri', 2100000, ['Business Center', 'Digital Workspace', 'Executive Office']],
+            ['Padang', ['Padang'], 'Khatib Sulaiman', 1300000, ['Creative Hub', 'Smart Workspace', 'Business Suite']],
+            ['Malang', ['Malang'], 'Soekarno Hatta', 1250000, ['Startup Space', 'Creative Office', 'Innovation Hub']],
+            ['Manado', ['Manado'], 'Pierre Tendean', 1750000, ['Bay Workspace', 'Business Lounge', 'Executive Center']],
         ];
         $disk = Storage::disk('public');
         $photos = array_values(array_filter($disk->files('demo-offices'), fn ($path) =>
