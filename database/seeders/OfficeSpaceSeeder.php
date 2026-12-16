@@ -74,6 +74,9 @@ class OfficeSpaceSeeder extends Seeder
                 $slot = $position++;
                 $existing = OfficeSpace::withTrashed()->where('slug', $slug)->orWhere('name', $name)->first();
                 if ($existing) {
+                    if (!$existing->trashed() && str_ends_with($existing->address ?? '', ' (alamat demo)')) {
+                        $existing->update(['address' => substr($existing->address, 0, -strlen(' (alamat demo)'))]);
+                    }
                     if (!$existing->trashed() && $existing->thumbnail === $placeholder && $photos[0] !== $placeholder) {
                         DB::transaction(function () use ($existing, $photos, $slot, $placeholder) {
                             $existing->update(['thumbnail' => $photos[$slot % count($photos)]]);
@@ -91,7 +94,7 @@ class OfficeSpaceSeeder extends Seeder
                         'name' => $name,
                         'city_id' => $city->id,
                         'thumbnail' => $thumbnail,
-                        'address' => "Jl. {$street}, {$label} (alamat demo)",
+                        'address' => "Jl. {$street}, {$label}",
                         'price' => $price + $i * 350000,
                         'duration' => 30,
                         'is_open' => true,
