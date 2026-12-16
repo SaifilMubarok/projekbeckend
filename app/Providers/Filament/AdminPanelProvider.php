@@ -28,6 +28,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('OfficeSpace Admin')
+            ->brandLogo(fn () => view('filament.brand-logo'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(asset('images/officespace-logo.svg'))
             ->sidebarCollapsibleOnDesktop()
             ->renderHook('panels::auth.login.form.before', fn () => view('filament.login-intro'))
             ->colors([
