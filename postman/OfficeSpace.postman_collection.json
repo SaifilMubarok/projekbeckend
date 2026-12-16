@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "OfficeSpace Booking API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://projekbeckend.test"
+    },
+    {
+      "key": "phone_number",
+      "value": ""
+    },
+    {
+      "key": "office_space_id",
+      "value": "1"
+    },
+    {
+      "key": "booking_trx_id",
+      "value": ""
+    },
+    {
+      "key": "started_at",
+      "value": "2026-12-20"
+    }
+  ],
+  "item": [
+    {
+      "name": "List offices",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/offices"
+      }
+    },
+    {
+      "name": "Create booking",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/booking-transaction",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Steven\",\n  \"phone_number\": \"{{phone_number}}\",\n  \"office_space_id\": \"{{office_space_id}}\",\n  \"started_at\": \"{{started_at}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Check booking",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/check-booking",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"booking_trx_id\": \"{{booking_trx_id}}\",\n  \"phone_number\": \"{{phone_number}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
