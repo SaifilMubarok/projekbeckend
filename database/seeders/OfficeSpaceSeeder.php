@@ -26,6 +26,32 @@ class OfficeSpaceSeeder extends Seeder
             ['Manado', ['Manado'], 'Pierre Tendean', 1750000, ['Bay Workspace', 'Business Lounge', 'Executive Center']],
         ];
         $disk = Storage::disk('public');
+        // Unsplash sample photographs for fictional demo listings.
+        $sources = [
+            '1497366754035-f200968a6e72',
+            '1497366811353-6870744d04b2',
+            '1524758631624-e2822e304c36',
+            '1497366216548-37526070297c',
+            '1521737711867-e3b97375f902',
+            '1517502884422-41eaead166d4',
+        ];
+        foreach ($sources as $index => $source) {
+            $target = 'demo-offices/office-' . ($index + 1) . '.jpg';
+            if ($disk->exists($target)) {
+                continue;
+            }
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(20)
+                    ->get("https://images.unsplash.com/photo-{$source}?w=1000&h=650&fit=crop&fm=jpg&q=75");
+                if ($response->successful() && @getimagesizefromstring($response->body()) !== false) {
+                    $disk->put($target, $response->body());
+                } else {
+                    $this->command?->warn("Could not download demo photo {$index}.");
+                }
+            } catch (\Throwable $e) {
+                $this->command?->warn("Demo photo download failed: {$index}.");
+            }
+        }
         $photos = array_values(array_filter($disk->files('demo-offices'), fn ($path) =>
             in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp'], true)
         ));
@@ -35,6 +61,7 @@ class OfficeSpaceSeeder extends Seeder
             $photos = [$placeholder];
         }
         $created = 0;
+        $position = 0;
         foreach ($cities as [$label, $aliases, $street, $price, $names]) {
             $city = DB::table('cities')->whereNull('deleted_at')->whereIn(DB::raw('LOWER(name)'), array_map('strtolower', $aliases))->first();
             if (!$city) {
@@ -44,11 +71,22 @@ class OfficeSpaceSeeder extends Seeder
             foreach ($names as $i => $suffix) {
                 $name = "{$label} {$suffix}";
                 $slug = Str::slug($name);
-                if (OfficeSpace::withTrashed()->where('slug', $slug)->orWhere('name', $name)->exists()) {
+                $slot = $position++;
+                $existing = OfficeSpace::withTrashed()->where('slug', $slug)->orWhere('name', $name)->first();
+                if ($existing) {
+                    if (!$existing->trashed() && $existing->thumbnail === $placeholder && $photos[0] !== $placeholder) {
+                        DB::transaction(function () use ($existing, $photos, $slot, $placeholder) {
+                            $existing->update(['thumbnail' => $photos[$slot % count($photos)]]);
+                            foreach (array_unique([$photos[$slot % count($photos)], $photos[($slot + 1) % count($photos)], $photos[($slot + 2) % count($photos)]]) as $photo) {
+                                $existing->photos()->firstOrCreate(['photo' => $photo]);
+                            }
+                            $existing->photos()->where('photo', $placeholder)->delete();
+                        });
+                    }
                     continue;
                 }
-                DB::transaction(function () use ($city, $name, $label, $street, $price, $i, $photos, &$created) {
-                    $thumbnail = $photos[$created % count($photos)];
+                DB::transaction(function () use ($city, $name, $label, $street, $price, $i, $photos, $slot, &$created) {
+                    $thumbnail = $photos[$slot % count($photos)];
                     $office = OfficeSpace::create([
                         'name' => $name,
                         'city_id' => $city->id,
@@ -64,7 +102,7 @@ class OfficeSpaceSeeder extends Seeder
                             'Ruang kantor profesional untuk perusahaan yang membutuhkan privasi dan kenyamanan kerja.',
                         ][$i] . ' Data ilustrasi untuk demonstrasi aplikasi.',
                     ]);
-                    foreach (array_unique([$thumbnail, $photos[($created + 1) % count($photos)], $photos[($created + 2) % count($photos)]]) as $photo) {
+                    foreach (array_unique([$thumbnail, $photos[($slot + 1) % count($photos)], $photos[($slot + 2) % count($photos)]]) as $photo) {
                         $office->photos()->create(['photo' => $photo]);
                     }
                     foreach (['High-Speed WiFi', 'Air Conditioner', 'Meeting Room', 'Parking Area', 'Free Coffee & Tea', 'Security'] as $benefit) {
