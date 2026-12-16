@@ -29,6 +29,8 @@ class OfficeSpaceForm
                     ->readOnly(),
 
                 FileUpload::make('thumbnail')
+                    ->disk('public')
+                    ->visibility('public')
                     ->image()
                     ->required(),
 
@@ -42,6 +44,8 @@ class OfficeSpaceForm
                     ->relationship('photos')
                     ->schema([
                         FileUpload::make('photo')
+                            ->disk('public')
+                            ->visibility('public')
                             ->image()
                             ->required(),
                     ]),

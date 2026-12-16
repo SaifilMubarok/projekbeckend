@@ -26,7 +26,7 @@ class OfficeSpacesTable
                 TextColumn::make('name')
                     ->searchable(),
 
-                ImageColumn::make('thumbnail')->extraImgAttributes(['loading' => 'lazy']),
+                ImageColumn::make('thumbnail')->disk('public')->visibility('public')->extraImgAttributes(['loading' => 'lazy']),
 
                 TextColumn::make('city.name')
                     ->searchable(),

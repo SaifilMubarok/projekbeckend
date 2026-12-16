@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class OfficeSpacePhotoResource extends JsonResource
 {
@@ -17,6 +18,7 @@ class OfficeSpacePhotoResource extends JsonResource
         return [
             'id'=> $this->id,
             'photo'=> $this->photo,
+            'photo_url' => $this->photo ? Storage::disk('public')->url($this->photo) : null,
         ];
     }
 }

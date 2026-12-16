@@ -18,6 +18,8 @@ class CityForm
                     ->maxLength(255),
 
                 FileUpload::make('photo')
+                    ->disk('public')
+                    ->visibility('public')
                     ->image()
                     ->required(),
 

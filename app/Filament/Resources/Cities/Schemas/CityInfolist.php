@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Cities\Schemas;
 
 use App\Models\City;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Schemas\Schema;
 
 class CityInfolist
@@ -13,7 +14,7 @@ class CityInfolist
         return $schema
             ->components([
                 TextEntry::make('name'),
-                TextEntry::make('photo'),
+                ImageEntry::make('photo')->disk('public')->visibility('public'),
                 TextEntry::make('slug'),
                 TextEntry::make('deleted_at')
                     ->dateTime()

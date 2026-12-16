@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class CityResource extends JsonResource
 {
@@ -19,6 +20,7 @@ class CityResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'photo' => $this->photo,
+            'photo_url' => $this->photo ? Storage::disk('public')->url($this->photo) : null,
             'officeSpaces_count' => $this->office_spaces_count,
             'officeSpaces' => OfficeSpaceResource::collection($this->whenLoaded('officeSpaces')),
         ];

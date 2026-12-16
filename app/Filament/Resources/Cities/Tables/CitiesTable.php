@@ -25,7 +25,7 @@ class CitiesTable
                 TextColumn::make('name')
                     ->searchable(),
 
-                ImageColumn::make('photo')->extraImgAttributes(['loading' => 'lazy']),
+                ImageColumn::make('photo')->disk('public')->visibility('public')->extraImgAttributes(['loading' => 'lazy']),
 
                 TextColumn::make('slug')
                     ->searchable(),
