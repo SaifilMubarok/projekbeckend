@@ -1,0 +1,1 @@
+<div style="display:flex;align-items:center;gap:10px;white-space:nowrap"><img src="{{ asset('images/officespace-logo.svg') }}" alt="" width="36" height="36"><span style="font-size:1.125rem;font-weight:700;letter-spacing:-0.025em;color:inherit">OfficeSpace</span></div>
