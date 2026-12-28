@@ -1,28 +1,34 @@
 {
   "info": {
-    "name": "OfficeSpace Booking API",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "name": "OfficeSpace Booking API • WhatsApp",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Isi phone_number di Variables dengan nomor WhatsApp milikmu. Jalankan List offices, Create booking satu kali, lalu Check booking. Setelah admin menyetujui pembayaran, ulangi Check booking saja. Setiap Create booking membuat transaksi baru dan dapat mengirim WhatsApp. Simpan kredensial penyedia hanya di .env Laravel."
   },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://projekbeckend.test"
+      "value": "http://projekbeckend.test",
+      "description": "Alamat Laravel tanpa /admin atau /api."
     },
     {
       "key": "phone_number",
-      "value": ""
+      "value": "",
+      "description": "Isi dengan nomor WhatsApp uji, misalnya format 08, 62, atau +62. Jangan bagikan nilainya."
     },
     {
       "key": "office_space_id",
-      "value": "1"
+      "value": "",
+      "description": "Diisi oleh List offices. Untuk memilih sendiri, ganti dengan ID kantor yang tersedia setelah langkah 1."
     },
     {
       "key": "booking_trx_id",
-      "value": ""
+      "value": "",
+      "description": "Diisi setelah Create booking berhasil. Bisa diisi manual untuk memeriksa transaksi yang sudah ada."
     },
     {
       "key": "started_at",
-      "value": "2026-12-20"
+      "value": "",
+      "description": "Kosong berarti besok. Untuk memilih tanggal sendiri gunakan format YYYY-MM-DD."
     }
   ],
   "item": [
@@ -34,14 +40,41 @@
           {
             "key": "Accept",
             "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/offices"
-      }
+        "url": "{{base_url}}/api/offices",
+        "description": "Memilih kantor pertama yang buka dan belum penuh. Lihat ID dan nama di Test Results."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('office_space_id', '');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const offices = pm.response.code === 200 ? pm.response.json().data : [];",
+              "const office = Array.isArray(offices) && offices.find(o => o.is_open === true && o.is_full_booked === false && Number(o.id) > 0);",
+              "if (office) {",
+              "    pm.collectionVariables.set('office_space_id', String(office.id));",
+              "} else {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "pm.test(office ? 'Kantor terpilih #' + office.id + ' • ' + office.name : 'Periksa data kantor dan versi API', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(office, 'Tidak ada kantor yang tersedia. Cek Office Spaces di Filament.').to.be.ok;",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Create booking",
@@ -66,8 +99,63 @@
               "language": "json"
             }
           }
+        },
+        "description": "Gunakan satu kali per transaksi. Jika WhatsApp belum diterima dan respons sudah 201, periksa statusnya sebelum mencoba lagi."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const phone = String(pm.collectionVariables.get('phone_number') || '').trim();",
+              "if (!/^\\+?[0-9]{9,15}$/.test(phone)) {",
+              "    console.error('Isi phone_number di Variables dengan 9–15 digit tanpa spasi.');",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('phone_number', phone);",
+              "",
+              "const office = String(pm.collectionVariables.get('office_space_id') || '');",
+              "if (!/^[1-9][0-9]*$/.test(office)) {",
+              "    console.error('Jalankan List offices dahulu dan pastikan ada kantor yang tersedia.');",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('office_space_id', office);",
+              "const tomorrow = new Date();",
+              "tomorrow.setDate(tomorrow.getDate() + 1);",
+              "const date = [tomorrow.getFullYear(), String(tomorrow.getMonth() + 1).padStart(2, '0'), String(tomorrow.getDate()).padStart(2, '0')].join('-');",
+              "pm.variables.set('started_at', pm.collectionVariables.get('started_at') || date);",
+              "pm.collectionVariables.set('booking_trx_id', '');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.code === 201 ? pm.response.json() : {};",
+              "const code = result.data && result.data.booking_trx_id;",
+              "if (code) {",
+              "    pm.collectionVariables.set('booking_trx_id', code);",
+              "} else {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "pm.test('Booking dibuat dan kode disimpan', () => {",
+              "    pm.response.to.have.status(201);",
+              "    pm.expect(code).to.be.a('string').and.not.empty;",
+              "});",
+              "if (code) {",
+              "    pm.test('Status permintaan WhatsApp • ' + result.whatsapp_status, () => {",
+              "        pm.expect(result.whatsapp_status, 'Booking sudah tersimpan. Cek konfigurasi WhatsApp tanpa mengulang Create booking.').to.equal('accepted');",
+              "    });",
+              "}"
+            ]
+          }
         }
-      }
+      ]
     },
     {
       "name": "Check booking",
@@ -92,8 +180,51 @@
               "language": "json"
             }
           }
+        },
+        "description": "Gunakan kode dan nomor yang sama. Ulangi setelah admin menekan Approve. Permintaan ini tidak mengirim WhatsApp."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const phone = String(pm.collectionVariables.get('phone_number') || '').trim();",
+              "if (!/^\\+?[0-9]{9,15}$/.test(phone)) {",
+              "    console.error('Isi phone_number di Variables dengan 9–15 digit tanpa spasi.');",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('phone_number', phone);",
+              "",
+              "const code = pm.collectionVariables.get('booking_trx_id');",
+              "if (!code) {",
+              "    console.error('Isi booking_trx_id atau jalankan Create booking satu kali.');",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('booking_trx_id', code);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Kode transaksi sesuai', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().data.booking_trx_id).to.equal(pm.variables.get('booking_trx_id'));",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    const paid = pm.response.json().data.is_paid;",
+              "    pm.test(Number(paid) === 1 ? 'Pembayaran lunas' : 'Menunggu pembayaran', () => {",
+              "        pm.expect(paid).to.be.oneOf([true, false, 1, 0]);",
+              "    });",
+              "}"
+            ]
+          }
         }
-      }
+      ]
     }
   ]
 }

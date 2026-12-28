@@ -19,6 +19,8 @@ class OfficeSpaceResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            'is_open' => (bool) $this->is_open,
+            'is_full_booked' => (bool) $this->is_full_booked,
             'duration' => $this->duration,
             'price' => $this->price,
             'thumbnail' => $this->thumbnail,

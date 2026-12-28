@@ -5,15 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BookingTransaction;
 use App\Models\OfficeSpace;
+use App\Services\BookingWhatsApp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class BookingTransactionController extends Controller
 {
-    public function store(Request $request)
+    public function store(Request $request, BookingWhatsApp $whatsApp)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -22,14 +21,16 @@ class BookingTransactionController extends Controller
             'started_at' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
 
-        $office = OfficeSpace::findOrFail($data['office_space_id']);
-        if (!$office->is_open || $office->is_full_booked) {
-            throw ValidationException::withMessages(['office_space_id' => 'Ruang kantor tidak tersedia.']);
+        $office = OfficeSpace::find($data['office_space_id']);
+        if (! $office || ! $office->is_open || $office->is_full_booked) {
+            throw ValidationException::withMessages([
+                'office_space_id' => 'Kantor tidak ditemukan atau tidak tersedia. Pilih ID yang tersedia dari GET /api/offices.',
+            ]);
         }
 
-        $phone = ltrim($data['phone_number'], '+');
-        if (str_starts_with($phone, '0')) {
-            $phone = '62'.substr($phone, 1);
+        $phone = BookingWhatsApp::normalizePhone($data['phone_number']);
+        if (strlen($phone) > 15) {
+            throw ValidationException::withMessages(['phone_number' => 'Nomor WhatsApp maksimal 15 digit termasuk kode negara.']);
         }
 
         // Price and duration are taken from the selected office package.
@@ -45,31 +46,7 @@ class BookingTransactionController extends Controller
             'total_amount' => $office->price,
         ]);
 
-        $status = 'not_configured';
-        if ($token = config('services.fonnte.token')) {
-            try {
-                $message = "Halo {$booking->name}, booking OfficeSpace berhasil dibuat.\n"
-                    ."Kode: {$booking->booking_trx_id}\n"
-                    ."Kantor: {$office->name}\n"
-                    ."Mulai: {$booking->started_at}\n"
-                    ."Durasi: {$booking->duration} hari\n"
-                    ."Total: Rp".number_format($booking->total_amount, 0, ',', '.')."\n"
-                    ."Status: Menunggu pembayaran.";
-                $response = Http::withHeaders(['Authorization' => $token])
-                    ->asForm()->connectTimeout(3)->timeout(8)
-                    ->post('https://api.fonnte.com/send', [
-                        'target' => $phone,
-                        'message' => $message,
-                    ]);
-                $status = $response->successful() && $response->json('status') === true
-                    ? 'accepted' : 'failed';
-            } catch (\Throwable $exception) {
-                $status = 'failed';
-            }
-            if ($status === 'failed') {
-                Log::warning('Booking WhatsApp notification failed', ['booking_id' => $booking->id]);
-            }
-        }
+        $status = $whatsApp->send($booking, $office->name);
 
         return response()->json(['data' => $booking, 'whatsapp_status' => $status], 201);
     }
@@ -80,13 +57,15 @@ class BookingTransactionController extends Controller
             'booking_trx_id' => ['required', 'string', 'max:30'],
             'phone_number' => ['required', 'regex:/^\+?[0-9]{9,15}$/'],
         ]);
-        $phone = ltrim($data['phone_number'], '+');
-        if (str_starts_with($phone, '0')) {
-            $phone = '62'.substr($phone, 1);
+        $phone = BookingWhatsApp::normalizePhone($data['phone_number']);
+        $numbers = [$phone, '+'.$phone, $data['phone_number']];
+        if (str_starts_with($phone, '62')) {
+            $numbers[] = '0'.substr($phone, 2);
         }
+
         $booking = BookingTransaction::with('officeSpace')
             ->where('booking_trx_id', $data['booking_trx_id'])
-            ->whereIn('phone_number', array_unique([$phone, $data['phone_number'], str_starts_with($phone, '62') ? '0'.substr($phone, 2) : $phone]))
+            ->whereIn('phone_number', $numbers)
             ->firstOrFail();
 
         return response()->json(['data' => $booking]);
