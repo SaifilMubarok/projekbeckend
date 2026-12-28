@@ -13,7 +13,6 @@ class ApiKeyInfolist
         return $schema
             ->components([
                 TextEntry::make('name'),
-                TextEntry::make('key'),
                 TextEntry::make('deleted_at')
                     ->dateTime()
                     ->visible(fn (ApiKey $record): bool => $record->trashed()),

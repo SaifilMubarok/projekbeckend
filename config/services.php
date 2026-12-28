@@ -14,6 +14,10 @@ return [
     |
     */
 
+    'office_api' => [
+        'require_key' => env('API_KEY_REQUIRED', false),
+    ],
+
     'whatsapp' => [
         'provider' => env('WHATSAPP_PROVIDER', 'fonnte'),
     ],

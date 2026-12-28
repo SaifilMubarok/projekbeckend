@@ -1,14 +1,24 @@
 {
   "info": {
-    "name": "OfficeSpace Booking API • WhatsApp",
+    "name": "OfficeSpace API • Katalog dan Booking",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Isi phone_number di Variables dengan nomor WhatsApp milikmu. Jalankan List offices, Create booking satu kali, lalu Check booking. Setelah admin menyetujui pembayaran, ulangi Check booking saja. Setiap Create booking membuat transaksi baru dan dapat mengirim WhatsApp. Simpan kredensial penyedia hanya di .env Laravel."
+    "description": "Atur base_url satu kali. Jalankan List cities, City details, List offices, lalu Office details untuk melihat katalog. Setiap Create booking membuat transaksi baru dan dapat mengirim WhatsApp. Gunakan nomor sendiri di phone_number. Ulangi Check booking untuk memeriksa pembayaran. Jika Laravel mewajibkan X-API-Key, pilih environment OfficeSpace Local dan isi office_api_key secara lokal."
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://projekbeckend.test",
-      "description": "Alamat Laravel tanpa /admin atau /api."
+      "description": "Alamat Laravel tanpa /admin. Akhiran /api ditambahkan sekali oleh koleksi."
+    },
+    {
+      "key": "city_slug",
+      "value": "",
+      "description": "Diisi saat List cities berhasil."
+    },
+    {
+      "key": "office_slug",
+      "value": "",
+      "description": "Diisi saat List offices menemukan kantor yang tersedia."
     },
     {
       "key": "phone_number",
@@ -18,7 +28,7 @@
     {
       "key": "office_space_id",
       "value": "",
-      "description": "Diisi oleh List offices. Untuk memilih sendiri, ganti dengan ID kantor yang tersedia setelah langkah 1."
+      "description": "Diisi otomatis. Untuk memilih sendiri, ganti dengan ID kantor yang tersedia setelah List offices."
     },
     {
       "key": "booking_trx_id",
@@ -33,16 +43,89 @@
   ],
   "item": [
     {
+      "name": "List cities",
+      "request": {
+        "method": "GET",
+        "url": "{{api_url}}/cities",
+        "description": "Menyimpan slug kota pertama yang mempunyai kantor, atau kota pertama jika belum ada kantor."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('city_slug', '');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    const cities = pm.response.json().data;",
+              "    const city = cities.find(c => c.officeSpaces_count > 0) || cities[0];",
+              "    if (city && city.slug) {",
+              "        pm.collectionVariables.set('city_slug', city.slug);",
+              "    } else {",
+              "        pm.execution.setNextRequest(null);",
+              "    }",
+              "    pm.test('Daftar kota memiliki slug yang bisa dipakai', () => {",
+              "        pm.expect(city && city.slug, 'Periksa data Cities di Filament.').to.be.a('string').and.not.empty;",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "City details",
+      "request": {
+        "method": "GET",
+        "url": "{{api_url}}/city/{{city_slug}}",
+        "description": "Jalankan List cities terlebih dahulu untuk mengisi city_slug."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const slug = pm.collectionVariables.get('city_slug');",
+              "if (!slug) {",
+              "    console.error('Jalankan List cities dahulu.');",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('city_slug', encodeURIComponent(slug));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    pm.test('Detail sesuai slug yang dipilih', () => {",
+              "        const data = pm.response.json().data;",
+              "        pm.expect(data.slug).to.equal(pm.collectionVariables.get('city_slug'));",
+              "        pm.expect(data.officeSpaces).to.be.an('array');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "List offices",
       "request": {
         "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{base_url}}/api/offices",
+        "url": "{{api_url}}/offices",
         "description": "Memilih kantor pertama yang buka dan belum penuh. Lihat ID dan nama di Test Results."
       },
       "event": [
@@ -51,7 +134,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.collectionVariables.set('office_space_id', '');"
+              "pm.collectionVariables.set('office_space_id', '');",
+              "pm.collectionVariables.set('office_slug', '');"
             ]
           }
         },
@@ -64,6 +148,7 @@
               "const office = Array.isArray(offices) && offices.find(o => o.is_open === true && o.is_full_booked === false && Number(o.id) > 0);",
               "if (office) {",
               "    pm.collectionVariables.set('office_space_id', String(office.id));",
+              "    pm.collectionVariables.set('office_slug', office.slug);",
               "} else {",
               "    pm.execution.setNextRequest(null);",
               "}",
@@ -77,20 +162,50 @@
       ]
     },
     {
+      "name": "Office details",
+      "request": {
+        "method": "GET",
+        "url": "{{api_url}}/office/{{office_slug}}",
+        "description": "Jalankan List offices terlebih dahulu untuk mengisi office_slug."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const slug = pm.collectionVariables.get('office_slug');",
+              "if (!slug) {",
+              "    console.error('Jalankan List offices dahulu.');",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.variables.set('office_slug', encodeURIComponent(slug));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    pm.test('Detail sesuai slug yang dipilih', () => {",
+              "        const data = pm.response.json().data;",
+              "        pm.expect(data.slug).to.equal(pm.collectionVariables.get('office_slug'));",
+              "        pm.expect(data.photos).to.be.an('array');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Create booking",
       "request": {
         "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{base_url}}/api/booking-transaction",
+        "url": "{{api_url}}/booking-transaction",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"name\": \"Steven\",\n  \"phone_number\": \"{{phone_number}}\",\n  \"office_space_id\": \"{{office_space_id}}\",\n  \"started_at\": \"{{started_at}}\"\n}",
@@ -108,14 +223,6 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "const phone = String(pm.collectionVariables.get('phone_number') || '').trim();",
-              "if (!/^\\+?[0-9]{9,15}$/.test(phone)) {",
-              "    console.error('Isi phone_number di Variables dengan 9–15 digit tanpa spasi.');",
-              "    pm.execution.setNextRequest(null);",
-              "    pm.execution.skipRequest();",
-              "}",
-              "pm.variables.set('phone_number', phone);",
-              "",
               "const office = String(pm.collectionVariables.get('office_space_id') || '');",
               "if (!/^[1-9][0-9]*$/.test(office)) {",
               "    console.error('Jalankan List offices dahulu dan pastikan ada kantor yang tersedia.');",
@@ -161,17 +268,7 @@
       "name": "Check booking",
       "request": {
         "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{base_url}}/api/check-booking",
+        "url": "{{api_url}}/check-booking",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"booking_trx_id\": \"{{booking_trx_id}}\",\n  \"phone_number\": \"{{phone_number}}\"\n}",
@@ -189,14 +286,6 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "const phone = String(pm.collectionVariables.get('phone_number') || '').trim();",
-              "if (!/^\\+?[0-9]{9,15}$/.test(phone)) {",
-              "    console.error('Isi phone_number di Variables dengan 9–15 digit tanpa spasi.');",
-              "    pm.execution.setNextRequest(null);",
-              "    pm.execution.skipRequest();",
-              "}",
-              "pm.variables.set('phone_number', phone);",
-              "",
               "const code = pm.collectionVariables.get('booking_trx_id');",
               "if (!code) {",
               "    console.error('Isi booking_trx_id atau jalankan Create booking satu kali.');",
@@ -226,5 +315,63 @@
         }
       ]
     }
-  ]
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const key = String(pm.environment.get('office_api_key') || '').trim();",
+          "const host = pm.environment.get('base_url');",
+          "if (key && !host) {",
+          "    console.error('Isi base_url dan office_api_key di environment yang sama.');",
+          "    pm.execution.setNextRequest(null);",
+          "    pm.execution.skipRequest();",
+          "}",
+          "const base = String(host || pm.collectionVariables.get('base_url') || '').trim().replace(/\\/+$/, '').replace(/(?:\\/api)+$/, '');",
+          "if (!/^https?:\\/\\/[^/?#\\s@]+(\\/[^?#\\s]*)?$/i.test(base) || /\\/admin$/.test(base)) {",
+          "    console.error('Isi base_url dengan alamat Laravel tanpa /admin, misalnya http://projekbeckend.test.');",
+          "    pm.execution.setNextRequest(null);",
+          "    pm.execution.skipRequest();",
+          "}",
+          "pm.variables.set('api_url', base + '/api');",
+          "pm.request.headers.upsert({key: 'Accept', value: 'application/json'});",
+          "if (key) {",
+          "    pm.request.headers.upsert({key: 'X-API-Key', value: key});",
+          "}",
+          "",
+          "if (pm.request.method === 'POST') {",
+          "    pm.request.headers.upsert({key: 'Content-Type', value: 'application/json'});",
+          "    const phone = String(pm.collectionVariables.get('phone_number') || '').trim();",
+          "    if (!/^\\+?[0-9]{9,15}$/.test(phone)) {",
+          "        console.error('Isi phone_number di Variables dengan 9–15 digit tanpa spasi.');",
+          "        pm.execution.setNextRequest(null);",
+          "        pm.execution.skipRequest();",
+          "    }",
+          "    pm.variables.set('phone_number', phone);",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const expected = pm.request.method === 'GET' ? 200 : (pm.request.url.getPath().endsWith('/booking-transaction') ? 201 : 200);",
+          "if (pm.response.code !== expected) {",
+          "    pm.execution.setNextRequest(null);",
+          "    pm.test('Respons API sesuai', () => {",
+          "        const hint = pm.response.code === 401 ? 'Periksa office_api_key di environment.' : 'Lihat respons Laravel dan periksa base_url.';",
+          "        pm.expect(pm.response.code, hint).to.equal(expected);",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "protocolProfileBehavior": {
+    "followRedirects": false
+  }
 }
