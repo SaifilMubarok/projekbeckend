@@ -26,7 +26,7 @@ class SoloCityTest extends TestCase
         $this->getJson('/api/city/solo')->assertOk()
             ->assertJsonPath('data.name', 'Solo')
             ->assertJsonPath('data.photo_url', $disk->url($city->photo))
-            ->assertJsonPath('data.officeSpaces', []);
+            ->assertJsonCount(3, 'data.officeSpaces');
     }
 
     public function test_reseeding_preserves_custom_photos_and_existing_cities(): void
