@@ -28,6 +28,7 @@ class OfficeSpaceResource extends JsonResource
             'thumbnail' => $this->thumbnail,
             'thumbnail_url' => $this->thumbnail ? Storage::disk('public')->url($this->thumbnail) : null,
             'about' => $this->about,
+            'address' => $this->address,
             'city' => new CityResource($this->whenLoaded('city')),
             'photos' => OfficeSpacePhotoResource::collection($this->whenLoaded('photos')),
             'benefits' => OfficeSpaceBenefitResource::collection($this->whenLoaded('benefits')),

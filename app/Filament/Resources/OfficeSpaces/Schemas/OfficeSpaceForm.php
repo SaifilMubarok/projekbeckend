@@ -65,7 +65,9 @@ class OfficeSpaceForm
                     ->required(),
 
                 TextInput::make('address')
-                    ->required(),
+                    ->required()
+                    ->maxLength(255)
+                    ->helperText('Masukkan nama gedung, jalan dan nomor, kelurahan, kecamatan, kota, provinsi, dan kode pos. Cocokkan dengan lokasi di Google Maps.'),
 
                 Toggle::make('is_popular')
                     ->label('Popular')

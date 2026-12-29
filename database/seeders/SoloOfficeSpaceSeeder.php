@@ -55,7 +55,7 @@ class SoloOfficeSpaceSeeder extends Seeder
             DB::transaction(function () use ($city, $details, $photos) {
                 $office = $city->officeSpaces()->create([
                     'name' => $details['name'],
-                    'address' => $details['address'],
+                    'address' => OfficeAddressSeeder::addressFor($details['name'], $details['address']),
                     'about' => $details['about'],
                     'price' => $details['price'],
                     'duration' => 30,

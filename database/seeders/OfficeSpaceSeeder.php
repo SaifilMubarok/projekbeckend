@@ -94,7 +94,7 @@ class OfficeSpaceSeeder extends Seeder
                         'name' => $name,
                         'city_id' => $city->id,
                         'thumbnail' => $thumbnail,
-                        'address' => "Jl. {$street}, {$label}",
+                        'address' => OfficeAddressSeeder::addressFor($name, "Jl. {$street}, {$label}"),
                         'price' => $price + $i * 350000,
                         'duration' => 30,
                         'is_open' => true,
