@@ -6,8 +6,9 @@ use App\Models\OfficeSpace;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -66,6 +67,20 @@ class OfficeSpaceForm
                 TextInput::make('address')
                     ->required(),
 
+                Toggle::make('is_popular')
+                    ->label('Popular')
+                    ->default(false),
+
+                TextInput::make('rating')
+                    ->label('Rating')
+                    ->numeric()
+                    ->nullable()
+                    ->minValue(0)
+                    ->maxValue(5)
+                    ->step(0.1)
+                    ->rule('decimal:0,1')
+                    ->helperText('Isi 0 sampai 5, misalnya 4.7. Kosongkan jika belum ada rating.'),
+
                 TextInput::make('price')
                     ->required()
                     ->numeric()
@@ -89,10 +104,10 @@ class OfficeSpaceForm
                         false => 'Available',
                     ])
                     ->required(),
-                    TextInput::make('slug')
-    ->required()
-    ->readOnly()
-    ->unique(OfficeSpace::class, 'slug', ignoreRecord: true),
+                TextInput::make('slug')
+                    ->required()
+                    ->readOnly()
+                    ->unique(OfficeSpace::class, 'slug', ignoreRecord: true),
             ]);
     }
 }

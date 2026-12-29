@@ -21,6 +21,8 @@ class OfficeSpaceResource extends JsonResource
             'slug' => $this->slug,
             'is_open' => (bool) $this->is_open,
             'is_full_booked' => (bool) $this->is_full_booked,
+            'is_popular' => (bool) $this->is_popular,
+            'rating' => $this->rating === null ? null : (float) $this->rating,
             'duration' => $this->duration,
             'price' => $this->price,
             'thumbnail' => $this->thumbnail,

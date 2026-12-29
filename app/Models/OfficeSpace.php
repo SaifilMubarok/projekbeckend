@@ -18,6 +18,8 @@ class OfficeSpace extends Model
         'thumbnail',
         'is_open',
         'is_full_booked',
+        'is_popular',
+        'rating',
         'price',
         'duration',
         'address',
@@ -25,6 +27,14 @@ class OfficeSpace extends Model
         'slug',
         'city_id',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_popular' => 'boolean',
+            'rating' => 'decimal:1',
+        ];
+    }
 
     public function setNameAttribute($value)
     {
