@@ -14,6 +14,7 @@ use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 
@@ -78,6 +79,11 @@ class BookingTransactionsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                TernaryFilter::make('is_paid')
+                    ->label('Status pembayaran')
+                    ->placeholder('Semua status')
+                    ->trueLabel('Lunas')
+                    ->falseLabel('Menunggu'),
                 TrashedFilter::make(),
             ])
             ->recordActions([
