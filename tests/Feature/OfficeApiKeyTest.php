@@ -79,7 +79,7 @@ class OfficeApiKeyTest extends TestCase
         $this->getJson('/api/offices', ['X-API-Key' => $old])->assertOk();
         $this->getJson('/api/offices', ['X-API-Key' => strtolower($old)])->assertUnauthorized();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         Livewire::test(ListApiKeys::class)->assertCanSeeTableRecords([$record])->assertDontSee($old);
         Livewire::test(ViewApiKey::class, ['record' => $record->id])->assertDontSee($old);
         $edit = Livewire::test(EditApiKey::class, ['record' => $record->id])
@@ -95,7 +95,7 @@ class OfficeApiKeyTest extends TestCase
 
     public function test_filament_prepares_a_random_key_and_rejects_duplicates(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $page = Livewire::test(CreateApiKey::class);
         $secret = $page->get('data.key');
         $this->assertSame(48, strlen($secret));

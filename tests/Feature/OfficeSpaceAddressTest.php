@@ -21,7 +21,7 @@ class OfficeSpaceAddressTest extends TestCase
     public function test_filament_saves_and_reloads_the_full_address_on_create_and_edit(): void
     {
         Storage::fake('public');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $city = City::create(['name' => 'Solo', 'photo' => 'solo.jpg']);
         $address = 'Gedung Uji, Jl. Contoh No. 12, Laweyan, Surakarta, Jawa Tengah 57148';
         $image = file_get_contents(database_path('seeders/images/solo.jpg'));
@@ -62,7 +62,7 @@ class OfficeSpaceAddressTest extends TestCase
     {
         Storage::fake('public');
         $this->seed(SoloOfficeSpaceSeeder::class);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $office = OfficeSpace::firstOrFail();
         $address = $office->address;
         $form = Livewire::test(EditOfficeSpace::class, ['record' => $office->id]);

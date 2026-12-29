@@ -59,7 +59,7 @@ class OfficeSpacePopularityTest extends TestCase
     public function test_admin_can_create_edit_and_clear_a_rating_without_changing_popularity(): void
     {
         Storage::fake('public');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $data = $this->officeData();
         $image = file_get_contents(database_path('seeders/images/solo.jpg'));
         $data['thumbnail'] = UploadedFile::fake()->createWithContent('studio.jpg', $image);
@@ -90,7 +90,7 @@ class OfficeSpacePopularityTest extends TestCase
     public function test_filament_rejects_invalid_ratings_and_accepts_the_upper_bound(): void
     {
         Storage::fake('public')->put('studio.jpg', 'image');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $office = OfficeSpace::create($this->officeData());
         $form = Livewire::test(EditOfficeSpace::class, ['record' => $office->id]);
 

@@ -75,7 +75,7 @@ class BookingWhatsAppTest extends TestCase
         Http::assertSentCount(1);
 
         $booking = BookingTransaction::sole();
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $first = Livewire::test(ListBookingTransactions::class)->loadTable();
         $second = Livewire::test(ListBookingTransactions::class)->loadTable();
         $second->mountTableAction('approve', $booking);
@@ -103,7 +103,7 @@ class BookingWhatsAppTest extends TestCase
 
         $this->postJson('/api/booking-transaction', $this->payload())
             ->assertCreated()->assertJsonPath('whatsapp_status', 'accepted');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         Livewire::test(ListBookingTransactions::class)->loadTable()
             ->callTableAction('approve', BookingTransaction::sole())->assertHasNoErrors();
 
@@ -170,7 +170,7 @@ class BookingWhatsAppTest extends TestCase
         Http::fake(['api.fonnte.com/send' => Http::failedConnection()]);
         $this->postJson('/api/booking-transaction', $this->payload())
             ->assertCreated()->assertJsonPath('whatsapp_status', 'failed');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         Livewire::test(ListBookingTransactions::class)->loadTable()
             ->callTableAction('approve', BookingTransaction::sole())->assertHasNoErrors();
         $this->assertTrue((bool) BookingTransaction::sole()->is_paid);

@@ -1,0 +1,1672 @@
+{
+  "info": {
+    "name": "FirstOffice UAS | Sanctum dan CRUD",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Jalankan dengan **Run collection** satu iterasi di database uji. Ikuti docs/UAS.md. Sediakan nilai lokal admin_email dan admin_password di environment uji. Isi office_api_key jika diwajibkan. Set confirm_test_database menjadi yes setelah memeriksa server uji. Koleksi membuat akun customer, kota dan kantor sementara. Hanya dua objek katalog yang baru dibuat akan dihapus secara lunak. Tidak ada booking valid atau pengiriman WhatsApp. Jangan ekspor hasil yang memuat token, nomor telepon atau kata sandi."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8011",
+      "type": "string",
+      "description": "Origin Laravel pengujian tanpa /api atau garis miring terakhir."
+    },
+    {
+      "key": "fixture_image",
+      "value": "cities/solo.jpg",
+      "type": "string",
+      "description": "Path yang sudah ada pada disk public pengujian."
+    },
+    {
+      "key": "confirm_test_database",
+      "value": "no",
+      "type": "string",
+      "description": "Ganti menjadi yes hanya untuk database uji."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.variables.get('confirm_test_database') !== 'yes' ||",
+          "    !/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(pm.variables.get('base_url')) ||",
+          "    !pm.environment.get('admin_email') || !pm.environment.get('admin_password')) {",
+          "    console.error('Pilih environment uji, lengkapi admin_email dan admin_password, pastikan base_url lokal dan confirm_test_database=yes.');",
+          "    pm.execution.setNextRequest(null);",
+          "    pm.execution.skipRequest();",
+          "}",
+          "const key = pm.environment.get('office_api_key');",
+          "if (key && /\\/api\\/(cities|offices|office\\/|city\\/|booking-transaction|check-booking)/.test(pm.request.url.toString())) {",
+          "    pm.request.headers.upsert({key:'X-API-Key', value:key});",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 | Daftar kota (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/cities",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const run = pm.variables.replaceIn('{{$guid}}');",
+              "pm.variables.set('run_id', run);",
+              "pm.variables.set('new_email', 'uas-' + run + '@example.test');",
+              "pm.variables.set('new_password', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data).to.be.an('array');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 | Daftar kantor (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/offices",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data).to.be.an('array');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 | Detail kantor lama melalui slug (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/office/solo-laweyan-studio",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data.slug).to.equal('solo-laweyan-studio');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 | Detail kota lama melalui slug (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/city/solo",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data.officeSpaces).to.be.an('array');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 | Tanpa token (401)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/user",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 | TC-04 tanpa token (401)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/offices",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 | Metode yang tidak didukung (405)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/booking-transaction",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 405', () => pm.response.to.have.status(405));",
+              "if (pm.response.code !== 405) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 | Tolak role admin (422)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/register",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{new_email}}\",\n  \"password\": \"{{new_password}}\",\n  \"name\": \"Customer UAS\",\n  \"password_confirmation\": \"{{new_password}}\",\n  \"role\": \"admin\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "if (pm.response.code !== 422) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.errors).to.have.property('role');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 | Registrasi (201)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/register",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{new_email}}\",\n  \"password\": \"{{new_password}}\",\n  \"name\": \"Customer UAS\",\n  \"password_confirmation\": \"{{new_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.user.role).to.equal('customer');",
+              "        pm.expect(body.user).not.to.have.property('password');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 | Email terdaftar (422)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/register",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{new_email}}\",\n  \"password\": \"{{new_password}}\",\n  \"name\": \"Customer UAS\",\n  \"password_confirmation\": \"{{new_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "if (pm.response.code !== 422) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 | Kata sandi salah (401)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/login",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{new_email}}\",\n  \"password\": \"{{run_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 | Login customer (200)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/login",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{new_email}}\",\n  \"password\": \"{{new_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.user.role).to.equal('customer');",
+              "        pm.expect(body.token).to.be.a('string').and.not.empty;",
+              "        pm.variables.set('customer_token',body.token);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 | Profil customer (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/user",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('customer_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.role).to.equal('customer');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 | TC-04 akses customer (403)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/offices",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('customer_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "if (pm.response.code !== 403) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 | Customer tidak dapat membuat kota (403)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/cities",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('customer_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "if (pm.response.code !== 403) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 | Logout customer (200)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/logout",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('customer_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 | Token customer dicabut (401)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/user",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customer_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('customer_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 | Login admin (200)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/login",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{admin_payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('admin_payload',JSON.stringify({email:pm.environment.get('admin_email'),password:pm.environment.get('admin_password')}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.user.role).to.equal('admin');",
+              "        pm.expect(body.token).to.be.a('string').and.not.empty;",
+              "        pm.variables.set('admin_token',body.token);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 | Profil admin (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/user",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.role).to.equal('admin');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 | TC-04 admin tanpa data (422)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/offices",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "if (pm.response.code !== 422) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.errors).to.have.property('city_id');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 | Buat kota (201)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/cities",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Kota {{run_id}}\",\n  \"photo\": \"{{fixture_image}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data.id).to.be.a('number').above(0);",
+              "        pm.expect(body.data.name).to.include(pm.variables.get('run_id'));",
+              "        pm.variables.set('city_id',String(body.data.id));",
+              "        pm.variables.set('created_city_id',String(body.data.id));",
+              "        pm.variables.set('city_slug',body.data.slug);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 | Detail kota berdasarkan ID (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/cities/{{city_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(String(body.data.id)).to.equal(pm.variables.get('city_id'));",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 | Ubah kota (200)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/cities/{{city_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Kota Baru {{run_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+              "",
+              "if (!pm.variables.get('created_city_id') || pm.variables.get('created_city_id') !== pm.variables.get('city_id')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data.name).to.include('Kota Baru');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 | TC-04 admin dengan data lengkap (201)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/offices",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Kantor {{run_id}}\",\n  \"city_id\": {{city_id}},\n  \"thumbnail\": \"{{fixture_image}}\",\n  \"price\": 1500000,\n  \"duration\": 30,\n  \"is_full_booked\": false,\n  \"is_open\": true,\n  \"is_popular\": false,\n  \"rating\": null,\n  \"address\": \"Jl. Slamet Riyadi, Surakarta\",\n  \"about\": \"Kantor uji UAS\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data.id).to.be.a('number').above(0);",
+              "        pm.expect(body.data.name).to.include(pm.variables.get('run_id'));",
+              "        pm.variables.set('office_id',String(body.data.id));",
+              "        pm.variables.set('created_office_id',String(body.data.id));",
+              "        pm.variables.set('office_slug',body.data.slug);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 | TC-14 ID kantor dari hasil pembuatan (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/offices/{{office_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(String(body.data.id)).to.equal(pm.variables.get('office_id'));",
+              "        pm.expect(body.data.name).to.equal('Kantor '+pm.variables.get('run_id'));",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 | Ubah kantor (200)",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/offices/{{office_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Kantor {{run_id}}\",\n  \"city_id\": {{city_id}},\n  \"thumbnail\": \"{{fixture_image}}\",\n  \"price\": 1500000,\n  \"duration\": 30,\n  \"is_full_booked\": false,\n  \"is_open\": true,\n  \"is_popular\": true,\n  \"rating\": 4.7,\n  \"address\": \"Jl. Slamet Riyadi, Surakarta\",\n  \"about\": \"Kantor uji UAS\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+              "",
+              "if (!pm.variables.get('created_office_id') || pm.variables.get('created_office_id') !== pm.variables.get('office_id')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data.rating).to.equal(4.7);",
+              "        pm.expect(body.data.is_popular).to.equal(true);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 | Periksa pembaruan lewat slug (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/office/{{office_slug}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.data.rating).to.equal(4.7);",
+              "        pm.expect(body.data.address).to.be.a('string').and.not.empty;",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 | Rating di luar batas (422)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/offices/{{office_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 6\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+              "",
+              "if (!pm.variables.get('created_office_id') || pm.variables.get('created_office_id') !== pm.variables.get('office_id')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "if (pm.response.code !== 422) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.errors).to.have.property('rating');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 | Tolak penghapusan kota yang memiliki kantor (422)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/cities/{{city_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+              "",
+              "if (!pm.variables.get('created_city_id') || pm.variables.get('created_city_id') !== pm.variables.get('city_id')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "if (pm.response.code !== 422) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.errors).to.have.property('city');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 | Hapus lunak kantor uji (200)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/offices/{{office_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+              "",
+              "if (!pm.variables.get('created_office_id') || pm.variables.get('created_office_id') !== pm.variables.get('office_id')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31 | TC-14 kantor terhapus (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/offices/{{office_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32 | Hapus lunak kota uji (200)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/cities/{{city_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+              "",
+              "if (!pm.variables.get('created_city_id') || pm.variables.get('created_city_id') !== pm.variables.get('city_id')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33 | Kota terhapus (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/cities/{{city_id}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "34 | Booking kosong ditolak (422)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/booking-transaction",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "if (pm.response.code !== 422) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.errors).to.have.property('name');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "35 | Kode booking wajib (422)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/check-booking",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "if (pm.response.code !== 422) {",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else {",
+              "    pm.test('Periksa respons', () => {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body.errors).to.have.property('booking_trx_id');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "36 | Logout admin (200)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/logout",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "37 | Token admin dicabut (401)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/user",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('admin_token')) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
